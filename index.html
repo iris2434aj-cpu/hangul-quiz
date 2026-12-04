@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한글 퀴즈 3종</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실 게임쇼 — 신나고 크게, 전자칠판 뒤에서도 읽히게
+   IDEA: 낱말 카드와 퀴즈쇼 점수판
+   PICTURE: 문제 자체(겹친 글자, 이모지, 교차로 십자)가 화면 가운데를 크게 차지
+   COLOUR and TYPE: 노랑 띠 + 흰 무대 + 코랄 강조, 모둠별 색 / Jua 제목·문제, Gowun Dodum 본문
+   LAYOUT: 위 띠(메뉴) · 가운데 무대 · 아래 점수판, 600px 아래는 세로로 쌓기 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15142a);--ink:light-dark(#1d1b33,#f4f2ff);--soft:light-dark(#6b6886,#b9b5d8);--band:light-dark(#ffd23f,#3a3266);--card:light-dark(#fff7d6,#22204a);--line:light-dark(#ece6c8,#3a3766);--acc:#ff5a5f;--lav:light-dark(#d9d4ff,#4a4290);--letter:light-dark(#2a2840,#ecebff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:8px 18px;background:var(--lav);font-family:Jua,sans-serif;font-size:19px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);color:#fff}
+button.ghost{background:transparent;border:2px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);padding:10px max(3vw,14px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:clamp(24px,3vw,34px);margin-right:auto;cursor:pointer}
+.top .menu{background:var(--acc)!important;color:#fff}
+.top button{background:rgba(255,255,255,.55);min-height:44px;font-size:17px;padding:6px 14px}
+:root[data-theme=dark] .top button{background:rgba(255,255,255,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top button{background:rgba(255,255,255,.12)}}
+main{flex:1;display:flex;flex-direction:column}
+@media(max-width:600px){.top{gap:6px}.top h1{width:100%}.top button{font-size:15px;padding:4px 10px;min-height:44px}}
+.view{flex:1;padding:clamp(16px,3vw,36px) max(3vw,14px);display:flex;flex-direction:column;gap:18px}
+</style>
+<header class="top">
+  <h1 id="homeBtn">한글 퀴즈 3종</h1>
+  <button id="menuBtn" class="menu">🏠 게임 선택</button>
+  <button id="teamBtn">모둠 설정</button>
+  <button id="makeBtn">교차로 만들기</button>
+  <button id="editBtn">문제 편집</button>
+  <button id="soundBtn" aria-pressed="true">소리 켬</button>
+  <button id="fsBtn">전체 화면</button>
+</header>
+
+<main>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.card{background:var(--card);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:clamp(30px,3.4vw,40px)}
+.card .demo{font-family:Jua,sans-serif;font-size:56px;height:84px;display:flex;align-items:center;justify-content:center;position:relative}
+.card p{margin:0;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;border:2px solid var(--line);min-height:44px;font-size:17px;padding:4px 14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lbl{font-size:15px;color:var(--soft);margin-bottom:-6px}
+.card .main{margin-top:auto}
+.note{font-size:15px;color:var(--soft)}
+</style>
+<section class="view" id="home">
+  <div class="cards">
+    <article class="card">
+      <h2>겹겹 한글 놀이</h2>
+      <div class="demo" aria-hidden="true"><span style="position:absolute;transform:translateX(-14px);opacity:.75">방</span><span style="position:absolute;transform:translateX(14px);opacity:.75">학</span></div>
+      <p>겹쳐진 글자를 보고 주제에 맞는 낱말을 맞혀요. 빨리 맞힐수록 100 → 60 → 40 → 20점.</p>
+      <div class="lbl">주제</div><div class="chips" id="ggTopic"></div>
+      <div class="lbl">글자 수</div><div class="chips" id="ggLen"></div>
+      <button class="main" id="ggStart">시작하기</button>
+    </article>
+    <article class="card">
+      <h2>이모지 속담 퀴즈</h2>
+      <div class="demo" aria-hidden="true">🐄💨🏚️🔨</div>
+      <p>이모지를 보고 속담을 정확히 말해요. 한 문제 50점, 초성 힌트를 보거나 뜻만 맞히면 30점.</p>
+      <div class="lbl">문제 수</div><div class="chips" id="emCount"></div>
+      <button class="main" id="emStart">시작하기</button>
+    </article>
+    <article class="card">
+      <h2>교차로의 한 글자</h2>
+      <div class="demo" aria-hidden="true" style="font-size:34px">방 → <span style="color:var(--acc)">학</span> → 교</div>
+      <p>가운데에 공통으로 들어갈 한 글자를 찾아요. 2·3단계는 두 글자를 합쳐 낱말을 만들어요.</p>
+      <div class="lbl">단계</div><div class="chips" id="crLv"></div>
+      <button class="main" id="crStart">시작하기</button>
+    </article>
+  </div>
+  <p class="note">규칙: 정답을 알면 모둠 이름을 외치거나 손을 들어요. 진행자가 지명하기 전에 말하면 무효, 다른 모둠이 주워먹기 할 수 있어요. 단축키 — 스페이스: 힌트 더 보기, 엔터: 정답, ←/→: 이전/다음 문제, 숫자 1~6: 그 모둠에 점수.</p>
+</section>
+
+<style>
+.qhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tag{background:var(--card);border-radius:999px;padding:6px 16px;font-family:Jua,sans-serif;font-size:clamp(17px,2vw,24px)}
+.pts{margin-left:auto;background:var(--acc);color:#fff;border-radius:999px;padding:6px 20px;font-family:Jua,sans-serif;font-size:clamp(22px,3vw,36px);white-space:nowrap}
+.pts.zero{background:var(--line);color:var(--soft)}
+.stage{flex:1;min-height:clamp(240px,42vh,620px);position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center}
+.gg{position:absolute;inset:0;overflow:hidden}
+.gg span{position:absolute;left:50%;top:50%;font-family:Jua,sans-serif;line-height:1;color:var(--letter);transition:transform .7s cubic-bezier(.3,1.3,.5,1),color .4s;will-change:transform}
+.gg.done span{color:var(--ink)}
+.emo{font-size:clamp(56px,11vw,150px);line-height:1.15;letter-spacing:.04em;word-break:keep-all}
+.emo i{font-style:normal;display:inline-block;animation:pop .45s backwards}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.hint{font-family:Jua,sans-serif;font-size:clamp(30px,4.5vw,58px);letter-spacing:.12em;color:var(--soft)}
+.ans{font-family:Jua,sans-serif;font-size:clamp(34px,5.4vw,76px);line-height:1.15;color:var(--acc);text-wrap:balance;animation:pop .4s}
+.kw{font-family:Jua,sans-serif;font-size:clamp(24px,3vw,38px)}
+.kw b{font-weight:400;color:var(--acc)}
+.crossrow{display:flex;gap:clamp(16px,4vw,70px);flex-wrap:wrap;justify-content:center;align-items:center}
+.cross{display:grid;grid-template-columns:repeat(5,auto);align-items:center;justify-items:center;font-family:Jua,sans-serif;font-size:var(--cf,clamp(36px,6.5vw,84px));gap:.08em}
+.cross .w{background:light-dark(#fff3c4,#2e2a5c);border-radius:.18em;padding:.06em .22em;white-space:nowrap}
+.cross .c{background:light-dark(#d8f0a8,#3d5a2a);border-radius:.18em;width:1.5em;height:1.3em;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cross .c.on{color:var(--acc);animation:pop .4s}
+.cross .c .n{background:var(--acc);color:#fff;border-radius:50%;width:.9em;height:.9em;display:flex;align-items:center;justify-content:center;font-size:.6em}
+.cross .ar{color:var(--acc);font-size:.55em}
+.cross input{width:3.2em;font:inherit;font-size:.8em;text-align:center;border:2px dashed var(--line);border-radius:.18em;background:var(--bg);padding:0}
+.cross .c input{width:1.3em;border-color:var(--acc)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ctrl button{font-size:clamp(18px,1.8vw,23px)}
+</style>
+<section class="view hide" id="play">
+  <div class="qhead" id="qhead"></div>
+  <div class="stage" id="stage"></div>
+  <div class="ctrl" id="ctrl"></div>
+</section>
+
+<style>
+.board{position:sticky;bottom:0;background:var(--band);padding:10px max(3vw,14px);display:flex;gap:10px;align-items:stretch}
+.teams{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.team{background:var(--bg);border-left:10px solid var(--c);text-align:left;display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 12px;min-height:62px;transition:transform .15s}
+.team:active{transform:scale(.96)}
+.team b{font-weight:400;font-size:clamp(17px,1.8vw,22px)}
+.team .sc{font-size:clamp(26px,3vw,38px);color:var(--c);grid-row:span 2}
+.team .add{font-size:15px;color:var(--soft)}
+.team.flash{animation:fl .6s}
+@keyframes fl{50%{transform:scale(1.08);background:var(--c);color:#fff}}
+.board .undo{background:rgba(255,255,255,.55);font-size:16px}
+@media(max-width:600px){.teams{grid-template-columns:1fr 1fr}.board{flex-direction:column;position:static}}
+</style>
+<footer class="board hide" id="board"><div class="teams" id="teams"></div><button class="undo" id="undoBtn">점수 되돌리기</button></footer>
+
+<style>
+.panel{max-width:900px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:clamp(30px,3.4vw,42px)}
+.trow{display:grid;grid-template-columns:24px minmax(0,1fr) 110px;gap:10px;align-items:center}
+.trow .dot{width:24px;height:24px;border-radius:50%}
+.trow input,.field{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:18px;min-height:48px}
+.trow .s{font-family:Jua,sans-serif;font-size:24px;text-align:right}
+textarea{width:100%;min-height:180px;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:17px;line-height:1.6;resize:vertical}
+.rank{display:flex;flex-direction:column;gap:12px}
+.rank div{display:grid;grid-template-columns:60px 1fr auto;align-items:center;background:var(--card);border-radius:18px;padding:12px 20px;border-left:12px solid var(--c);font-family:Jua,sans-serif;font-size:clamp(22px,3vw,34px);animation:pop .5s backwards}
+.rank div:first-child{font-size:clamp(30px,4vw,48px)}
+.msg{font-family:Jua,sans-serif;color:var(--acc);min-height:1.5em}
+.words{display:flex;flex-wrap:wrap;gap:8px;font-family:Jua,sans-serif;font-size:22px}
+.words span{background:var(--card);border-radius:10px;padding:4px 12px}
+details{background:var(--card);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-family:Jua,sans-serif;font-size:20px}
+</style>
+<section class="view hide" id="team"><div class="panel">
+  <h2>모둠 설정</h2>
+  <div class="chips" id="tCount"></div>
+  <div id="tList" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="ctrl" style="justify-content:flex-start"><button id="resetScore" class="ghost">점수 모두 0으로</button><button class="main" id="tDone">확인</button></div>
+</div></section>
+
+<section class="view hide" id="result"><div class="panel">
+  <h2>최종 결과</h2>
+  <div class="rank" id="rank"></div>
+  <div class="ctrl"><button class="main" id="again">다른 게임 하기</button></div>
+</div></section>
+
+<section class="view hide" id="make"><div class="panel">
+  <h2>교차로 문제 만들기</h2>
+  <p class="note" style="margin:0">칸에 글자를 넣어 보세요. 위+가운데, 가운데+아래, 왼쪽+가운데, 가운데+오른쪽이 모두 낱말이 되면 성공!</p>
+  <div class="stage" style="min-height:300px"><div class="cross" id="mk" style="--cf:clamp(34px,7vw,70px)"></div></div>
+  <div class="words" id="mkWords"></div>
+  <div class="msg" id="mkMsg"></div>
+  <div class="ctrl"><button class="ghost" id="mkClear">지우기</button><button class="main" id="mkAdd">1단계 문제로 추가</button></div>
+</div></section>
+
+<section class="view hide" id="edit"><div class="panel">
+  <h2>문제 편집</h2>
+  <p class="note" style="margin:0">한 줄에 한 문제씩 씁니다. 저장하면 이 브라우저에 남아요. 다른 컴퓨터로 옮길 때는 ‘전체 복사’로 백업하세요.</p>
+  <details open><summary>겹겹 한글 놀이 — 주제: 낱말 낱말 …</summary><textarea id="eGG"></textarea></details>
+  <details><summary>이모지 속담 — 이모지 | 정답</summary><textarea id="eEM"></textarea></details>
+  <details><summary>교차로 1단계 — 위 아래 왼쪽 오른쪽 가운데</summary><textarea id="eC1"></textarea></details>
+  <details><summary>교차로 2단계 — 제시어 | ①의 위 아래 왼 오른 가운데 | ②의 …</summary><textarea id="eC2"></textarea></details>
+  <details><summary>교차로 3단계 — ①의 위 아래 왼 오른 가운데 | ②의 …</summary><textarea id="eC3"></textarea></details>
+  <details><summary>백업 불러오기</summary><textarea id="eJSON" placeholder="전체 복사로 받은 내용을 붙여 넣고 ‘불러오기’"></textarea><div class="ctrl" style="justify-content:flex-start;margin-top:8px"><button id="eImport">불러오기</button></div></details>
+  <div class="msg" id="eMsg"></div>
+  <div class="ctrl" style="justify-content:flex-start"><button class="ghost" id="eReset">기본 문제로 되돌리기</button><button class="ghost" id="eCopy">전체 복사</button><button class="main" id="eSave">저장</button></div>
+</div></section>
+</main>
+
+<script>
+{
+const DEF={
+ gg:{
+  '학교':['방학','담임','교탁','숙제','급식','칠판','교실','시험','운동장','도서관','급식실','보건실','과학실','교과서','졸업식','현장학습','체육대회','수학여행','학급회의','받아쓰기'],
+  '도서관':['사서','대출','반납','서가','독서','작가','표지','목차','그림책','책갈피','도서부','동화책','열람실','주인공','독서토론','작가초청','독서퀴즈','신간도서'],
+  '동물':['사자','토끼','여우','기린','하마','오리','코끼리','호랑이','다람쥐','거북이','고양이','사슴벌레','고슴도치','오랑우탄','반딧불이'],
+  '음식':['김밥','라면','피자','만두','떡국','떡볶이','비빔밥','짜장면','햄버거','김치찌개','된장찌개','계란말이'],
+  '계절·날씨':['여름','가을','겨울','태풍','장마','무지개','눈사람','소나기','해바라기','봄나들이','단풍놀이']
+ },
+ em:[
+  ['💩🐶👉💢🌾🐶','똥 묻은 개가 겨 묻은 개 나무란다'],['👆💧✨👇💧✨','윗물이 맑아야 아랫물이 맑다'],['👉👄❤️👈👄❤️','가는 말이 고와야 오는 말이 곱다'],
+  ['🔮🔮🔮🧵💍💎','구슬이 서 말이라도 꿰어야 보배'],['🚣🚣🚣🚣⛵⛰️','사공이 많으면 배가 산으로 간다'],['🦃😋🥚😋','꿩 먹고 알 먹기'],
+  ['🤥👃👌','내 코가 석 자'],['🚶❌🌳👀❌','오르지 못할 나무는 쳐다보지도 마라'],['👍💊👄😖','좋은 약은 입에 쓰다'],
+  ['☂️👕💧🤷','가랑비에 옷 젖는 줄 모른다'],['🐄💨🏚️🔨','소 잃고 외양간 고친다'],['✨✨✨➡️⛰️','티끌 모아 태산'],
+  ['🐋⚔️🐋🦐💥','고래 싸움에 새우 등 터진다'],['🐒🌳⬇️😵','원숭이도 나무에서 떨어질 때가 있다'],['☀️💬🐦🌙💬🐭','낮말은 새가 듣고 밤말은 쥐가 듣는다'],
+  ['👶3️⃣➡️👴','세 살 버릇 여든까지 간다'],['📄🤝😊','백지장도 맞들면 낫다'],['🪔⬇️🌑','등잔 밑이 어둡다'],
+  ['🌌⭐✋','하늘의 별 따기'],['🛌🍡😋','누워서 떡 먹기'],['🪨🌉✊👂🚶','돌다리도 두들겨 보고 건너라'],
+  ['🦶❌🐴💬➡️🌏','발 없는 말이 천 리 간다'],['🕳️🐸','우물 안 개구리'],['🐯💬➡️🐯🏃','호랑이도 제 말 하면 온다'],
+  ['⛰️🍚➡️👀','금강산도 식후경'],['🛒🈳🔊','빈 수레가 요란하다'],['🪡🦹➡️🐄🦹','바늘 도둑이 소 도둑 된다'],
+  ['🔟🪓🌳💥','열 번 찍어 안 넘어가는 나무 없다'],['🌾🙇','벼는 익을수록 고개를 숙인다'],['🐱🔔🐭🐭','고양이 목에 방울 달기']
+ ],
+ c1:[['개','생','방','교','학'],['그림','상','동화','방','책'],['빗','감','눈','고기','물'],['벚','잎','들','병','꽃'],['반','력','보름','빛','달'],
+  ['첫','사람','함박','썰매','눈'],['김','상','볶음','그릇','밥'],['식','집','단팥','가루','빵'],['봄','옷','단','누','비'],['대','제','창','방구','문'],
+  ['무지','구리','지우','미','개'],['축구','책','탁구','룡','공'],['박','영','가','업','수'],['왼','톱','오른','수건','손'],['모닥','꽃','촛','고기','불'],
+  ['철','싹','참','우','새'],['초가','게','꽃','안일','집'],['거짓','투','존댓','놀이','말'],['동','님','새','바라기','해'],['등','책','화','소','산'],['골목','가','오솔','잡이','길']],
+ c2:[{k:'교과서',x:[['사','즙','치','일','과'],['개','생','방','교','학']]},{k:'동물',x:[['감','과','의','진','사'],['과','석','모','전거','자']]},
+  {k:'과일',x:[['가','영','선','학','수'],['호','쥐','대','물관','박']]},{k:'학용품',x:[['공','못','출','날리기','연'],['수','통','만년','요','필']]},
+  {k:'탈것',x:[['일','린','향','둥','기'],['녹','례','자동','표','차']]},{k:'운동',x:[['건','하','저','제','축'],['친','슬','야','두','구']]},
+  {k:'바다 동물',x:[['책','자','밥','처','상'],['영','깨','국','린이','어']]}],
+ c3:[{x:[['화','방','작','을','가'],['만','발','민','구','족']]},{x:[['배','유','새','산','우'],['가','답','표','리','정']]},
+  {x:[['단','도','감','수리','독'],['도','랍','낙','점','서']]},{x:[['과','생','수','원','학'],['종','실','비','통','교']]},
+  {x:[['직','생','우','풍기','선'],['동','건','보','감','물']]},{x:[['동','계','도','소','시'],['공','식','인','판','간']]}]
+};
+const COLORS=['#ff5a5f','#2f80ed','#f2a20c','#8e5cf7','#12a4a0','#e84393'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xAC00;return n>=0&&n<11172?CHO[n/588|0]:c}).join('');
+
+let D=load('hq-data')||clone(DEF);
+let T=load('hq-teams')||mkTeams(4);
+let hist=[],G=null,sound=true,ac=null;
+function mkTeams(n){return Array.from({length:n},(_,i)=>({name:(i+1)+'모둠',score:0}))}
+
+/* ---------- 소리 ---------- */
+function beep(f,d,type='sine',v=.18){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const ding=()=>{beep(880,.15);setTimeout(()=>beep(1320,.3),110)};
+const whoosh=()=>beep(420,.12,'triangle',.12);
+
+/* ---------- 화면 전환 ---------- */
+function show(id){for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==id);$('#board').classList.toggle('hide',id!=='play');if(id==='play')renderTeams();window.scrollTo(0,0)}
+
+/* ---------- 시작 화면 ---------- */
+const opt={topic:null,len:0,count:10,lv:1};
+function chips(el,items,cur,cb){el.innerHTML=items.map(([v,l])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${esc(l)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;cb(b.dataset.v);homeUI()}}
+function homeUI(){
+ const tops=Object.keys(D.gg);if(!tops.includes(opt.topic))opt.topic=tops[0];
+ chips($('#ggTopic'),tops.map(t=>[t,`${t} (${D.gg[t].length})`]),opt.topic,v=>opt.topic=v);
+ chips($('#ggLen'),[[0,'모두'],[2,'2글자'],[3,'3글자'],[4,'4글자 이상']],opt.len,v=>opt.len=+v);
+ chips($('#emCount'),[[5,'5문제'],[10,'10문제'],[0,`모두 (${D.em.length})`]],opt.count,v=>opt.count=+v);
+ chips($('#crLv'),[[1,`1단계 (${D.c1.length})`],[2,`2단계 (${D.c2.length})`],[3,`3단계 (${D.c3.length})`]],opt.lv,v=>opt.lv=+v);
+}
+
+/* ---------- 게임 시작 ---------- */
+$('#ggStart').onclick=()=>{
+ let w=(D.gg[opt.topic]||[]).filter(x=>!opt.len||(opt.len===4?x.length>=4:x.length===opt.len));
+ if(!w.length)return;
+ const by={};for(const x of shuffle(w))(by[Math.min(x.length,4)]??=[]).push(x);
+ w=Object.keys(by).sort().flatMap(k=>by[k]);
+ start({type:'gg',list:w.map(a=>({a,topic:opt.topic}))});
+};
+$('#emStart').onclick=()=>{let l=shuffle(D.em);if(opt.count)l=l.slice(0,opt.count);if(l.length)start({type:'em',list:l.map(([e,a])=>({e,a}))})};
+$('#crStart').onclick=()=>{const l=opt.lv===1?D.c1.map(c=>({x:[c]})):(opt.lv===2?D.c2:D.c3).map(q=>({k:q.k,x:q.x}));if(l.length)start({type:'cr',lv:opt.lv,list:l})};
+function start(g){G=Object.assign(g,{i:0,stage:0,open:[],hint:false,part:false,rev:false,awarded:false});show('play');setQ(0)}
+function setQ(i){G.i=i;Object.assign(G,{stage:0,hint:false,part:false,open:[],rev:false,awarded:false});const q=G.list[i];if(G.type==='gg')prepGG(q.a);render()}
+
+/* ---------- 점수 ---------- */
+function pts(){
+ if(!G||G.rev&&!G.awarded)return 0;
+ if(G.type==='gg')return [100,60,40,20][Math.min(G.stage,3)];
+ if(G.type==='em')return G.hint||G.part?30:50;
+ return G.lv===1?50:100-25*G.open.length;
+}
+function renderTeams(){
+ const p=pts();
+ $('#teams').innerHTML=T.map((t,i)=>`<button class="team" data-t="${i}" style="--c:${COLORS[i]}"><b>${esc(t.name)}</b><span class="sc">${t.score}</span><span class="add">${p&&!G?.awarded?'+'+p+'점 주기':' '}</span></button>`).join('');
+ $('#undoBtn').disabled=!hist.length;
+}
+$('#teams').onclick=e=>{const b=e.target.closest('.team');if(b)award(+b.dataset.t)};
+function award(i){
+ const p=pts();if(!G||!p||G.awarded||!T[i])return;
+ T[i].score+=p;hist.push([i,p]);G.awarded=true;save('hq-teams',T);ding();reveal();
+ const el=document.querySelector(`.team[data-t="${i}"]`);el&&(el.classList.add('flash'));
+}
+$('#undoBtn').onclick=()=>{const h=hist.pop();if(!h)return;T[h[0]].score-=h[1];if(G)G.awarded=false;save('hq-teams',T);renderTeams()};
+function reveal(){if(!G)return;G.rev=true;if(G.type==='gg')G.stage=4;if(G.type==='cr')G.open=G.list[G.i].x.map((_,k)=>k);render()}
+
+/* ---------- 겹겹 ---------- */
+let gg=null;
+function prepGG(a){const ch=[...a];gg={ch,jit:ch.map(()=>[(Math.random()-.5),(Math.random()-.5)])}}
+function layoutGG(){
+ const box=$('#gg');if(!box||!gg)return;const n=gg.ch.length,W=box.clientWidth,H=box.clientHeight;
+ const fs=Math.max(40,Math.min(H*.8,W/(n*1.08+.1)));const s=Math.min(G.stage,4);
+ const sp=[.14,.34,.56,.8,1.04][s],jy=[.1,.08,.05,.03,0][s];
+  [...box.children].forEach((el,k)=>{const slot=k;const x=(slot-(n-1)/2)*fs*sp+gg.jit[k][0]*fs*jy,y=gg.jit[k][1]*fs*jy*2;el.style.fontSize=fs+'px';el.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`});
+ box.classList.toggle('done',s===4);
+}
+const ro=new ResizeObserver(()=>layoutGG());
+
+/* ---------- 교차로 ---------- */
+function crossHTML(c,on,num,cf){
+ const cell=(t,area)=>`<div class="w" style="grid-area:${area}">${esc(t)}</div>`,ar=(t,area)=>`<div class="ar" style="grid-area:${area}">${t}</div>`;
+ const mid=on?`<div class="c on" style="grid-area:3/3">${esc(c[4])}</div>`:`<div class="c" style="grid-area:3/3" data-open="${num}"><span class="n">${num===0?'?':['①','②'][num-1]}</span></div>`;
+ return `<div class="cross"${cf?` style="--cf:${cf}"`:''}>${cell(c[0],'1/3')}${ar('↓','2/3')}${cell(c[2],'3/1')}${ar('→','3/2')}${mid}${ar('→','3/4')}${cell(c[3],'3/5')}${ar('↓','4/3')}${cell(c[1],'5/3')}</div>`;
+}
+
+/* ---------- 문제 그리기 ---------- */
+function render(){
+ if(!G)return;const q=G.list[G.i],n=G.list.length,p=pts();
+ const last=G.i===n-1;
+ let head=`<button class="ghost" data-a="menu" style="min-height:44px;font-size:17px">← 게임 선택</button><span class="tag">문제 ${G.i+1} / ${n}</span>`,stage='',ctrl=`<button class="ghost" data-a="prev" ${G.i?'':'disabled'}>◀ 이전</button>`;
+ if(G.type==='gg'){
+  head+=`<span class="tag">주제: ${esc(q.topic)}</span><span class="tag">${[...q.a].length}글자</span>`;
+  stage=`<div class="gg" id="gg">${gg.ch.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`;
+  ctrl+=`<button data-a="more" ${G.stage>=3?'disabled':''}>글자 더 벌리기</button><button data-a="rev" ${G.rev?'disabled':''}>정답</button>`;
+ }else if(G.type==='em'){
+  head+=`<span class="tag">속담</span>`;
+  stage=`<div class="emo">${(window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(q.e)].map(s=>s.segment):[...q.e]).map((s,k)=>`<i style="animation-delay:${k*.12}s">${esc(s)}</i>`).join('')}</div>`+(G.hint||G.rev?`<div class="hint">${esc(cho(q.a))}</div>`:'')+(G.rev?`<div class="ans">${esc(q.a)}</div>`:'');
+  ctrl+=`<button data-a="more" ${G.hint||G.rev?'disabled':''}>초성 힌트</button><button data-a="part" aria-pressed="${G.part}" class="${G.part?'main':''}" ${G.rev?'disabled':''}>뜻만 맞음 (30점)</button><button data-a="rev" ${G.rev?'disabled':''}>정답</button>`;
+ }else{
+  head+=`<span class="tag">${G.lv}단계</span>`;
+  if(G.lv===1){stage=crossHTML(q.x[0],G.rev,0)}
+  else{
+   stage=`<div class="kw">${G.lv===2?`제시어: <b>${esc(q.k||'')}</b>`:(G.rev?'':'제시어 없음 — ①②를 합쳐 낱말을 만들어요')}${G.rev?`<span class="ans" style="font-size:1.5em;margin-left:.6em">${G.lv===2?'→ ':'정답: '}${esc(q.x.map(c=>c[4]).join(''))}</span>`:''}</div><div class="crossrow">${q.x.map((c,k)=>crossHTML(c,G.open.includes(k),k+1)).join('')}</div>`;
+   ctrl+=q.x.map((_,k)=>`<button data-a="open" data-k="${k}" ${G.open.includes(k)||G.rev?'disabled':''}>${['①','②'][k]} 열기</button>`).join('');
+  }
+  ctrl+=`<button data-a="rev" ${G.rev?'disabled':''}>정답</button>`;
+ }
+ head+=`<span class="pts ${p?'':'zero'}">${G.awarded?'점수 완료':p?p+'점':'점수 없음'}</span>`;
+ ctrl+=`<button class="main" data-a="next">${last?'결과 보기':'다음 ▶'}</button>`;
+ $('#qhead').innerHTML=head;$('#qhead').onclick=e=>{if(e.target.closest('[data-a=menu]'))goHome()};$('#stage').innerHTML=stage;$('#ctrl').innerHTML=ctrl;
+ ro.disconnect();if(G.type==='gg'){const b=$('#gg');ro.observe(b);layoutGG()}
+ if(G.type==='cr')fitCross();
+ renderTeams();
+}
+function fitCross(){
+ const st=$('#stage'),cs=[...st.querySelectorAll('.cross')];if(!cs.length)return;
+ if(st.clientHeight<60){requestAnimationFrame(fitCross);return}
+ let cf=Math.min(cs.length>1?190:220,st.clientHeight/(cs.length>1?6.6:5.2));
+ const set=()=>cs.forEach(c=>c.style.setProperty('--cf',cf+'px'));set();
+ for(let t=0;t<30&&cf>18&&(st.scrollHeight>st.clientHeight+2||st.scrollWidth>st.clientWidth+2);t++){cf*=.93;set()}
+}
+window.addEventListener('resize',()=>{if(G&&G.type==='cr'&&!$('#play').classList.contains('hide'))fitCross()});
+function act(a,k){
+ if(!G)return;
+ if(a==='menu'){goHome();return}
+ if(a==='prev'&&G.i>0)setQ(G.i-1);
+ else if(a==='next'){if(G.i<G.list.length-1)setQ(G.i+1);else result()}
+ else if(a==='rev')reveal();
+ else if(a==='part'){G.part=!G.part;render()}
+ else if(a==='more'){if(G.rev)return;if(G.type==='gg'&&G.stage<3){G.stage++;whoosh();render()}else if(G.type==='em'&&!G.hint){G.hint=true;whoosh();render()}else if(G.type==='cr'&&G.lv>1){const nx=G.list[G.i].x.findIndex((_,j)=>!G.open.includes(j));if(nx>=0)act('open',nx)}}
+ else if(a==='open'){if(!G.open.includes(k)){G.open.push(k);whoosh();if(G.open.length===G.list[G.i].x.length&&G.lv===1)G.rev=true;render()}}
+}
+$('#ctrl').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)act(b.dataset.a,+b.dataset.k)};
+$('#stage').onclick=e=>{const c=e.target.closest('[data-open]');if(!c)return;const k=+c.dataset.open;if(k===0)reveal();else act('open',k-1)};
+document.addEventListener('keydown',e=>{
+ if($('#play').classList.contains('hide')||e.target.matches('input,textarea'))return;
+ if(e.code==='Space'){e.preventDefault();act('more')}
+ else if(e.key==='Enter'){e.preventDefault();reveal()}
+ else if(e.key==='ArrowRight')act('next');
+ else if(e.key==='ArrowLeft')act('prev');
+ else if(/^[1-6]$/.test(e.key))award(+e.key-1);
+});
+
+/* ---------- 결과 ---------- */
+function result(){const r=T.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);let rank=0,prev=null;
+ $('#rank').innerHTML=r.map((t,k)=>{if(t.score!==prev){rank=k+1;prev=t.score}return `<div style="--c:${COLORS[t.i]};animation-delay:${(r.length-k)*.25}s"><span>${rank}등</span><span>${esc(t.name)}</span><span>${t.score}점</span></div>`}).join('');
+ show('result');ding();
+}
+$('#again').onclick=()=>goHome();
+
+/* ---------- 모둠 설정 ---------- */
+function teamUI(){
+ chips($('#tCount'),[2,3,4,5,6].map(n=>[n,n+'모둠']),T.length,v=>{const n=+v;while(T.length<n)T.push({name:(T.length+1)+'모둠',score:0});T.length=n;save('hq-teams',T);teamUI()});
+ $('#tList').innerHTML=T.map((t,i)=>`<div class="trow"><span class="dot" style="background:${COLORS[i]}"></span><input data-i="${i}" value="${esc(t.name)}" aria-label="${i+1}번 모둠 이름"><span class="s">${t.score}점</span></div>`).join('');
+}
+$('#tList').oninput=e=>{const i=+e.target.dataset.i;if(T[i]){T[i].name=e.target.value||(i+1)+'모둠';save('hq-teams',T)}};
+$('#resetScore').onclick=()=>{T.forEach(t=>t.score=0);hist=[];save('hq-teams',T);teamUI()};
+$('#tDone').onclick=()=>{if(G)show('play');else{homeUI();show('home')}};
+$('#teamBtn').onclick=()=>{teamUI();show('team')};
+
+/* ---------- 교차로 만들기 ---------- */
+function makeUI(){
+ const inp=(k,area,c='')=>`<div class="${c||'w'}" style="grid-area:${area};${c?'':'background:none;padding:0'}"><input data-k="${k}" maxlength="${k===4?1:4}" aria-label="${['위','아래','왼쪽','오른쪽','가운데'][k]}"></div>`;
+ $('#mk').innerHTML=inp(0,'1/3')+`<div class="ar" style="grid-area:2/3">↓</div>`+inp(2,'3/1')+`<div class="ar" style="grid-area:3/2">→</div>`+inp(4,'3/3','c')+`<div class="ar" style="grid-area:3/4">→</div>`+inp(3,'3/5')+`<div class="ar" style="grid-area:4/3">↓</div>`+inp(1,'5/3');
+ mkWords();
+}
+const mkVals=()=>[...document.querySelectorAll('#mk input')].sort((a,b)=>a.dataset.k-b.dataset.k).map(i=>i.value.trim());
+function mkWords(){const v=mkVals(),c=v[4]||'□';$('#mkWords').innerHTML=[v[0]+c,c+v[1],v[2]+c,c+v[3]].map(w=>`<span>${esc(w)}</span>`).join('')}
+$('#mk').oninput=mkWords;
+$('#mkClear').onclick=()=>{makeUI();$('#mkMsg').textContent=''};
+$('#mkAdd').onclick=()=>{const v=mkVals();if(v.some(x=>!x)){$('#mkMsg').textContent='다섯 칸을 모두 채워 주세요.';return}D.c1.push(v);save('hq-data',D);$('#mkMsg').textContent=`추가했어요! 지금 1단계 문제는 ${D.c1.length}개예요.`;makeUI()};
+$('#makeBtn').onclick=()=>{makeUI();$('#mkMsg').textContent='';show('make')};
+
+/* ---------- 문제 편집 ---------- */
+const sp=s=>s.trim().split(/\s+/).filter(Boolean);
+function editUI(){
+ $('#eGG').value=Object.entries(D.gg).map(([k,v])=>k+': '+v.join(' ')).join('\n');
+ $('#eEM').value=D.em.map(e=>e.join(' | ')).join('\n');
+ $('#eC1').value=D.c1.map(c=>c.join(' ')).join('\n');
+ $('#eC2').value=D.c2.map(q=>[q.k,...q.x.map(c=>c.join(' '))].join(' | ')).join('\n');
+ $('#eC3').value=D.c3.map(q=>q.x.map(c=>c.join(' ')).join(' | ')).join('\n');
+ $('#eMsg').textContent='';
+}
+function parse(){
+ const lines=id=>$(id).value.split('\n').map(l=>l.trim()).filter(Boolean),bad=[];
+ const gg={};lines('#eGG').forEach(l=>{const m=l.split(':');if(m.length<2){bad.push('겹겹: '+l);return}const w=sp(m.slice(1).join(':'));if(w.length)gg[m[0].trim()]=w});
+ const em=lines('#eEM').map(l=>l.split('|').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]||(bad.push('이모지'),0)).map(p=>[p[0],p[1]]);
+ const c5=s=>{const w=sp(s);return w.length===5?w:null};
+ const c1=lines('#eC1').map(l=>c5(l)||(bad.push('교차로1: '+l),null)).filter(Boolean);
+ const c2=lines('#eC2').map(l=>{const p=l.split('|');const x=p.slice(1).map(c5);return p.length>=3&&x.every(Boolean)?{k:p[0].trim(),x}:(bad.push('교차로2: '+l),null)}).filter(Boolean);
+ const c3=lines('#eC3').map(l=>{const x=l.split('|').map(c5);return x.length>=2&&x.every(Boolean)?{x}:(bad.push('교차로3: '+l),null)}).filter(Boolean);
+ return {d:{gg,em,c1,c2,c3},bad};
+}
+$('#eSave').onclick=()=>{const {d,bad}=parse();if(!Object.keys(d.gg).length){$('#eMsg').textContent='겹겹 주제가 하나 이상 있어야 해요.';return}D=d;save('hq-data',D);homeUI();$('#eMsg').textContent=bad.length?`저장했어요. 형식이 맞지 않는 ${bad.length}줄은 빠졌어요: ${bad.slice(0,3).join(', ')}`:'저장했어요!'};
+$('#eReset').onclick=()=>{D=clone(DEF);save('hq-data',D);editUI();homeUI();$('#eMsg').textContent='기본 문제로 되돌렸어요.'};
+$('#eCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(D));$('#eMsg').textContent='전체 문제를 복사했어요. 메모장 등에 붙여 넣어 보관하세요.'}catch(e){$('#eJSON').value=JSON.stringify(D);$('#eJSON').closest('details').open=true;$('#eMsg').textContent='복사가 막혀 있어요. 아래 칸의 내용을 직접 복사하세요.'}};
+$('#eImport').onclick=()=>{try{const d=JSON.parse($('#eJSON').value);if(!d.gg||!d.em||!d.c1)throw 0;d.c2=d.c2||[];d.c3=d.c3||[];D=d;save('hq-data',D);editUI();homeUI();$('#eMsg').textContent='불러왔어요!'}catch(e){$('#eMsg').textContent='불러올 수 없는 내용이에요.'}};
+$('#editBtn').onclick=()=>{editUI();show('edit')};
+
+/* ---------- 머리 메뉴 ---------- */
+function goHome(){G=null;ro.disconnect();homeUI();show('home')}
+$('#homeBtn').onclick=goHome;$('#menuBtn').onclick=goHome;
+$('#soundBtn').onclick=e=>{sound=!sound;e.target.textContent=sound?'소리 켬':'소리 끔';e.target.setAttribute('aria-pressed',sound)};
+$('#fsBtn').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('#fsBtn').textContent='전체 화면 불가'}};
+
+homeUI();
+}
+</script>
+<style>
+/* 전자칠판(가로 대화면) 최적화: 한 화면에 꽉 차게, 큰 글씨·큰 터치 버튼 */
+body{height:100vh;height:100dvh;overflow:hidden;font-size:20px}
+main{min-height:0;overflow:auto}
+.top{padding:12px 2.4vw}
+.top h1{font-size:clamp(30px,2.6vw,48px)}
+.top button{min-height:56px;font-size:clamp(19px,1.35vw,26px);padding:8px 20px}
+.view{padding:2vh 2.4vw;gap:2vh}
+button{min-height:64px;font-size:clamp(22px,1.6vw,30px);padding:10px 26px;border-radius:18px}
+.chip{min-height:58px;font-size:clamp(20px,1.4vw,26px);padding:6px 20px}
+.cards{gap:2vw;grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{padding:2.2vw;gap:1.6vh;border-radius:28px}
+.card h2{font-size:clamp(34px,2.8vw,56px)}
+.card .demo{font-size:clamp(56px,6vh,90px);height:clamp(84px,11vh,140px)}
+.card p{font-size:clamp(19px,1.3vw,25px);line-height:1.5}
+.lbl{font-size:clamp(17px,1.1vw,21px)}
+.card .main{min-height:76px;font-size:clamp(26px,2vw,36px)}
+.note{font-size:clamp(17px,1.1vw,21px)}
+#play{overflow:hidden}
+.qhead{gap:1vw}
+.tag{font-size:clamp(22px,1.9vw,36px);padding:8px 22px}
+.pts{font-size:clamp(32px,3.2vw,60px);padding:6px 28px}
+.qhead [data-a=menu]{min-height:56px!important;font-size:clamp(19px,1.35vw,26px)!important}
+.stage{min-height:0;flex:1}
+.emo{font-size:clamp(80px,17vh,240px)}
+.hint{font-size:clamp(36px,6.5vh,90px)}
+.ans{font-size:clamp(44px,8vh,110px)}
+.kw{font-size:clamp(28px,4.5vh,60px)}
+.stage{overflow:hidden}
+.crossrow{gap:6vw}
+.ctrl{gap:1.2vw}
+.ctrl button{font-size:clamp(24px,1.9vw,36px);min-height:clamp(64px,8vh,96px);padding:10px 34px}
+.board{padding:1.4vh 2.4vw;gap:1.2vw}
+.teams{gap:1.2vw;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.team{min-height:clamp(84px,11vh,130px);border-left-width:16px;border-radius:20px;padding:8px 20px}
+.team b{font-size:clamp(24px,2vw,40px)}
+.team .sc{font-size:clamp(40px,4vw,80px)}
+.team .add{font-size:clamp(17px,1.2vw,24px)}
+.board .undo{font-size:clamp(18px,1.2vw,24px);min-width:9em}
+.panel{max-width:1200px}
+.panel h2{font-size:clamp(36px,3vw,58px)}
+.trow{grid-template-columns:36px minmax(0,1fr) 160px}
+.trow .dot{width:36px;height:36px}
+.trow input,.field{font-size:26px;min-height:64px}
+.trow .s{font-size:32px}
+textarea{font-size:22px}
+summary{font-size:26px}
+.rank div{font-size:clamp(30px,3.2vw,56px);padding:2vh 2vw}
+.rank div:first-child{font-size:clamp(40px,4.4vw,80px)}
+.words{font-size:30px}
+#mk{--cf:clamp(44px,11vh,120px)!important}
+@media(max-width:900px){body{height:auto;overflow:auto}.cards{grid-template-columns:1fr}.board{position:static;flex-direction:column}.teams{grid-template-columns:1fr 1fr}#play{overflow:visible}.stage{min-height:50vh}}
+</style>
+</body>
+</html>
