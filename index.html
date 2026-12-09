@@ -251,7 +251,7 @@ const ding=()=>{beep(880,.15);setTimeout(()=>beep(1320,.3),110)};
 const whoosh=()=>beep(420,.12,'triangle',.12);
 
 /* ---------- 화면 전환 ---------- */
-function show(id){for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==id);$('#board').classList.toggle('hide',id!=='play');if(id==='play')renderTeams();window.scrollTo(0,0)}
+function show(id){for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==id);$('#board').classList.toggle('hide',id!=='play'||!T.length);if(id==='play')renderTeams();window.scrollTo(0,0)}
 
 /* ---------- 시작 화면 ---------- */
 const opt={topic:null,len:0,count:10,lv:1};
@@ -376,7 +376,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- 결과 ---------- */
-function result(){const r=T.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);let rank=0,prev=null;
+function result(){if(!T.length){$('#rank').innerHTML='<p class="msg" style="font-size:clamp(22px,3vw,34px)">게임 끝! 모둠 0으로 진행해서 화면 점수판은 없어요.</p>';show('result');ding();return}const r=T.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);let rank=0,prev=null;
  $('#rank').innerHTML=r.map((t,k)=>{if(t.score!==prev){rank=k+1;prev=t.score}return `<div style="--c:${COLORS[t.i]};animation-delay:${(r.length-k)*.25}s"><span>${rank}등</span><span>${esc(t.name)}</span><span>${t.score}점</span></div>`}).join('');
  show('result');ding();
 }
@@ -384,8 +384,8 @@ $('#again').onclick=()=>goHome();
 
 /* ---------- 모둠 설정 ---------- */
 function teamUI(){
- chips($('#tCount'),[2,3,4,5,6].map(n=>[n,n+'모둠']),T.length,v=>{const n=+v;while(T.length<n)T.push({name:(T.length+1)+'모둠',score:0});T.length=n;save('hq-teams',T);teamUI()});
- $('#tList').innerHTML=T.map((t,i)=>`<div class="trow"><span class="dot" style="background:${COLORS[i]}"></span><input data-i="${i}" value="${esc(t.name)}" aria-label="${i+1}번 모둠 이름"><span class="s">${t.score}점</span></div>`).join('');
+ chips($('#tCount'),[[0,'모둠 0 (점수판 없음)'],...[2,3,4,5,6].map(n=>[n,n+'모둠'])],T.length,v=>{const n=+v;while(T.length<n)T.push({name:(T.length+1)+'모둠',score:0});T.length=n;save('hq-teams',T);teamUI()});
+ $('#tList').innerHTML=T.length?T.map((t,i)=>`<div class="trow"><span class="dot" style="background:${COLORS[i]}"></span><input data-i="${i}" value="${esc(t.name)}" aria-label="${i+1}번 모둠 이름"><span class="s">${t.score}점</span></div>`).join(''):'<p class="msg">모둠 0: 화면에 점수판을 띄우지 않아요. 점수는 선생님이 개인별로 따로 주세요.</p>';
 }
 $('#tList').oninput=e=>{const i=+e.target.dataset.i;if(T[i]){T[i].name=e.target.value||(i+1)+'모둠';save('hq-teams',T)}};
 $('#resetScore').onclick=()=>{T.forEach(t=>t.score=0);hist=[];save('hq-teams',T);teamUI()};
