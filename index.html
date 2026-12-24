@@ -80,8 +80,7 @@ main{flex:1;display:flex;flex-direction:column}
       <h2>이모지 속담 퀴즈</h2>
       <div class="demo" aria-hidden="true">🐄💨🏚️🔨</div>
       <p>이모지를 보고 속담을 정확히 말해요. 한 문제 50점, 초성 힌트를 보거나 뜻만 맞히면 30점.</p>
-      <div class="lbl">문제 고르기 (매번 랜덤)</div><div class="chips" id="emPool"></div>
-      <div class="lbl">문제 수</div><div class="chips" id="emCount"></div>
+      <div class="lbl">문제 수 (매번 랜덤)</div><div class="chips" id="emCount"></div>
       <button class="main" id="emStart">시작하기</button>
     </article>
     <article class="card">
@@ -248,7 +247,10 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-0xAC00;return n>=0&&n<11172?CHO[n/588|0]:c}).join('');
 
-let D=load('hq-data')||clone(DEF);
+// 예전에 저장한 문제(emv 없음)에는 나중에 추가한 속담을 한 번만 더한다. 직접 넣거나 고친 문제는 그대로 둔다
+DEF.emv=2;
+function addNewEm(d){if((d.emv||1)<2){const has=new Set(d.em.map(q=>q[1]));d.em.push(...clone(DEF.em.slice(30)).filter(q=>!has.has(q[1])));d.emv=2}return d}
+let D=load('hq-data');if(D){addNewEm(D);save('hq-data',D)}else D=clone(DEF);
 let T=load('hq-teams')||mkTeams(4);
 let hist=[],G=null,sound=true,ac=null;
 function mkTeams(n){return Array.from({length:n},(_,i)=>({name:(i+1)+'모둠',score:0}))}
@@ -262,14 +264,11 @@ const whoosh=()=>beep(420,.12,'triangle',.12);
 function show(id){for(const v of document.querySelectorAll('.view'))v.classList.toggle('hide',v.id!==id);$('#board').classList.toggle('hide',id!=='play'||!T.length);if(id==='play')renderTeams();window.scrollTo(0,0)}
 
 /* ---------- 시작 화면 ---------- */
-const opt={topic:null,len:0,count:10,lv:1,pool:'all'};
-// 새로 추가한 속담: DEF.em에서 처음 30문제 뒤에 있는 것들
-const EM_NEW=new Set(DEF.em.slice(30).map(q=>q[1]));
-const emPool=()=>opt.pool==='new'?D.em.filter(q=>EM_NEW.has(q[1])):D.em;
+const opt={topic:null,len:0,count:10,lv:1};
 // 이미 나온 속담은 이 브라우저에 기억해 두고, 안 나온 문제부터 랜덤으로 낸다
 let emSeen=new Set(load('hq-em-seen')||[]);
 function pickEm(){
- const p=emPool(),n=opt.count||p.length,fresh=shuffle(p.filter(q=>!emSeen.has(q[1]))),old=shuffle(p.filter(q=>emSeen.has(q[1])));
+ const p=D.em,n=opt.count||p.length,fresh=shuffle(p.filter(q=>!emSeen.has(q[1]))),old=shuffle(p.filter(q=>emSeen.has(q[1])));
  if(fresh.length<n)p.forEach(q=>emSeen.delete(q[1]));
  return [...fresh,...old].slice(0,n);
 }
@@ -278,9 +277,7 @@ function homeUI(){
  const tops=Object.keys(D.gg);if(!tops.includes(opt.topic))opt.topic=tops[0];
  chips($('#ggTopic'),tops.map(t=>[t,`${t} (${D.gg[t].length})`]),opt.topic,v=>opt.topic=v);
  chips($('#ggLen'),[[0,'모두'],[2,'2글자'],[3,'3글자'],[4,'4글자 이상']],opt.len,v=>opt.len=+v);
- const nw=D.em.filter(q=>EM_NEW.has(q[1])).length;if(!nw)opt.pool='all';
- chips($('#emPool'),[['all',`전체 (${D.em.length})`],...(nw?[['new',`새 문제만 (${nw})`]]:[])],opt.pool,v=>opt.pool=v);
- chips($('#emCount'),[[5,'5문제'],[10,'10문제'],[0,`모두 (${emPool().length})`]],opt.count,v=>opt.count=+v);
+ chips($('#emCount'),[[5,'5문제'],[10,'10문제'],[0,`모두 (${D.em.length})`]],opt.count,v=>opt.count=+v);
  chips($('#crLv'),[[1,`1단계 (${D.c1.length})`],[2,`2단계 (${D.c2.length})`],[3,`3단계 (${D.c3.length})`]],opt.lv,v=>opt.lv=+v);
 }
 
@@ -443,12 +440,12 @@ function parse(){
  const c1=lines('#eC1').map(l=>c5(l)||(bad.push('교차로1: '+l),null)).filter(Boolean);
  const c2=lines('#eC2').map(l=>{const p=l.split('|');const x=p.slice(1).map(c5);return p.length>=3&&x.every(Boolean)?{k:p[0].trim(),x}:(bad.push('교차로2: '+l),null)}).filter(Boolean);
  const c3=lines('#eC3').map(l=>{const x=l.split('|').map(c5);return x.length>=2&&x.every(Boolean)?{x}:(bad.push('교차로3: '+l),null)}).filter(Boolean);
- return {d:{gg,em,c1,c2,c3},bad};
+ return {d:{gg,em,c1,c2,c3,emv:2},bad};
 }
 $('#eSave').onclick=()=>{const {d,bad}=parse();if(!Object.keys(d.gg).length){$('#eMsg').textContent='겹겹 주제가 하나 이상 있어야 해요.';return}D=d;save('hq-data',D);homeUI();$('#eMsg').textContent=bad.length?`저장했어요. 형식이 맞지 않는 ${bad.length}줄은 빠졌어요: ${bad.slice(0,3).join(', ')}`:'저장했어요!'};
 $('#eReset').onclick=()=>{D=clone(DEF);save('hq-data',D);editUI();homeUI();$('#eMsg').textContent='기본 문제로 되돌렸어요.'};
 $('#eCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(D));$('#eMsg').textContent='전체 문제를 복사했어요. 메모장 등에 붙여 넣어 보관하세요.'}catch(e){$('#eJSON').value=JSON.stringify(D);$('#eJSON').closest('details').open=true;$('#eMsg').textContent='복사가 막혀 있어요. 아래 칸의 내용을 직접 복사하세요.'}};
-$('#eImport').onclick=()=>{try{const d=JSON.parse($('#eJSON').value);if(!d.gg||!d.em||!d.c1)throw 0;d.c2=d.c2||[];d.c3=d.c3||[];D=d;save('hq-data',D);editUI();homeUI();$('#eMsg').textContent='불러왔어요!'}catch(e){$('#eMsg').textContent='불러올 수 없는 내용이에요.'}};
+$('#eImport').onclick=()=>{try{const d=JSON.parse($('#eJSON').value);if(!d.gg||!d.em||!d.c1)throw 0;d.c2=d.c2||[];d.c3=d.c3||[];D=addNewEm(d);save('hq-data',D);editUI();homeUI();$('#eMsg').textContent='불러왔어요!'}catch(e){$('#eMsg').textContent='불러올 수 없는 내용이에요.'}};
 $('#editBtn').onclick=()=>{editUI();show('edit')};
 
 /* ---------- 머리 메뉴 ---------- */
